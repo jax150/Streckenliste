@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Streckenliste</title>
+  <meta name="theme-color" content="#1a2e24">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%231a2e24' width='32' height='32'/%3E%3Cpath d='M16 26V14M16 18c-3-2-6-6-7-10M12 16c-2-3-2-6-1-9M16 17c3-2 6-6 7-10M20 16c2-3 2-6 1-9' fill='none' stroke='%23e6c27a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <p class="eyebrow">Jagdbuch</p>
+      <h1>Streckenliste</h1>
+    </div>
+    <p class="lede">Einträge bleiben in diesem Browser. Über Export nimmst du die Liste als Datei mit.</p>
+    <div class="top-actions">
+      <button type="button" id="export-json">JSON</button>
+      <button type="button" id="export-csv">CSV</button>
+      <button type="button" id="import-btn">Import</button>
+      <button type="button" id="print-btn">Drucken</button>
+      <input id="import-file" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" aria-label="Auswertung">
+      <article class="stat">
+        <p class="stat-label">Stück</p>
+        <p class="stat-value" id="stat-count">0</p>
+        <p class="stat-hint" id="stat-scope">Noch keine Einträge</p>
+      </article>
+      <article class="stat">
+        <p class="stat-label">Gewicht</p>
+        <p class="stat-value" id="stat-weight">0,0 kg</p>
+        <p class="stat-hint" id="stat-weight-hint">aufgebrochen</p>
+      </article>
+      <article class="stat stat-break">
+        <p class="stat-label">Nach Wildart</p>
+        <ul id="breakdown" class="breakdown"></ul>
+      </article>
+    </section>
+
+    <div class="layout">
+      <form id="entry-form" class="card">
+        <div class="form-head">
+          <h2 id="form-title">Neuer Eintrag</h2>
+          <p>Datum und Wildart sind Pflicht. Das Jagdjahr läuft vom 1. April bis 31. März.</p>
+        </div>
+        <div class="form-grid">
+          <label>Datum
+            <input name="datum" id="datum" type="date" required>
+          </label>
+          <label>Wildart
+            <select name="wildart" id="wildart" required></select>
+          </label>
+          <label id="custom-wildart-label" class="span-2" hidden>Bezeichnung
+            <input name="customWildart" id="custom-wildart" maxlength="80" placeholder="z. B. Bisam, Graugans">
+          </label>
+          <label id="klasse-label">Klasse
+            <select name="klasse" id="klasse"></select>
+          </label>
+          <label id="custom-klasse-label" hidden>Klasse
+            <input name="customKlasse" id="custom-klasse" maxlength="40" placeholder="optional">
+          </label>
+          <label>Gewicht, aufgebrochen
+            <input name="gewicht" id="gewicht" inputmode="decimal" placeholder="kg, z. B. 18,5" maxlength="8">
+          </label>
+          <div id="grid-pad" hidden></div>
+          <label>Revier
+            <input name="revier" id="revier" maxlength="80" list="revier-list" autocomplete="off">
+          </label>
+          <label>Erleger
+            <input name="erleger" id="erleger" maxlength="80" list="erleger-list" autocomplete="off">
+          </label>
+          <label class="span-2">Bemerkung
+            <textarea name="bemerkung" id="bemerkung" rows="3" maxlength="500" placeholder="Anschnitt, Trophäe, Besonderheit"></textarea>
+          </label>
+        </div>
+        <datalist id="revier-list"></datalist>
+        <datalist id="erleger-list"></datalist>
+        <div class="form-actions">
+          <button type="submit" class="primary" id="save-btn">Eintrag hinzufügen</button>
+          <button type="button" id="cancel-btn" hidden>Abbrechen</button>
+        </div>
+      </form>
+
+      <section class="card list-panel" aria-label="Einträge">
+        <div class="filters">
+          <label class="grow">Suche
+            <input id="filter-q" type="search" placeholder="Wildart, Revier, Erleger, Bemerkung">
+          </label>
+          <label>Wildart
+            <select id="filter-wildart"></select>
+          </label>
+          <label>Revier
+            <select id="filter-revier"></select>
+          </label>
+          <label>Jagdjahr
+            <select id="filter-season"></select>
+          </label>
+          <label>Sortierung
+            <select id="filter-sort">
+              <option value="datum-desc">Neueste zuerst</option>
+              <option value="datum-asc">Älteste zuerst</option>
+              <option value="wildart">Wildart</option>
+              <option value="gewicht-desc">Schwerste zuerst</option>
+            </select>
+          </label>
+        </div>
+        <p id="empty" class="empty">Noch keine Strecke. Der erste Eintrag kommt links dazu.</p>
+        <div class="table-wrap" id="table-wrap" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Datum</th>
+                <th scope="col">Wildart</th>
+                <th scope="col">Klasse</th>
+                <th scope="col" class="num">Gewicht</th>
+                <th scope="col">Revier</th>
+                <th scope="col">Erleger</th>
+                <th scope="col">Bemerkung</th>
+                <th scope="col"><span class="sr">Aktionen</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <p id="status" class="status" role="status"></p>
+  <script src="app.js"></script>
+</body>
+</html>
